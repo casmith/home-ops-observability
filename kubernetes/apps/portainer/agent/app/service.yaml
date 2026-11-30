@@ -1,0 +1,32 @@
+---
+# Fixed IP because calypso-deploy registers the agent by address
+# (playbooks/register-portainer-agents.yaml). Change both together.
+#
+# .91 is outside Kea's DHCP pool for this subnet (.100-.250) and its
+# reservations (.3-.82). network/cilium/gateway/ippool.yaml lists it.
+# home-ops' agent has .90.
+apiVersion: v1
+kind: Service
+metadata:
+  name: portainer-agent
+  annotations:
+    lbipam.cilium.io/ips: "192.168.10.91"
+spec:
+  type: LoadBalancer
+  selector:
+    app: portainer-agent
+  ports:
+    - name: agent
+      protocol: TCP
+      port: 9001
+      targetPort: 9001
+---
+# Agent cluster discovery (AGENT_CLUSTER_ADDR).
+apiVersion: v1
+kind: Service
+metadata:
+  name: portainer-agent-headless
+spec:
+  clusterIP: None
+  selector:
+    app: portainer-agent
