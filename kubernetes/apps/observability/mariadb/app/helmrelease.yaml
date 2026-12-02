@@ -45,9 +45,8 @@ spec:
               - --skip-name-resolve
               - --max-connections=50
               - --innodb-buffer-pool-size=256M
-              # The data directory lives on NFS: no native AIO, plain fsync.
+              # The data directory lives on NFS: no native AIO.
               - --innodb-use-native-aio=0
-              - --innodb-flush-method=fsync
             env:
               TZ: UTC
               MARIADB_AUTO_UPGRADE: "1"
@@ -137,9 +136,10 @@ spec:
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
-        runAsUser: 999
-        runAsGroup: 999
-        fsGroup: 999
+        # Matches the ownership the Synology NFS export expects.
+        runAsUser: 1024
+        runAsGroup: 100
+        fsGroup: 100
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
