@@ -30,10 +30,29 @@ spec:
           app:
             image:
               repository: docker.io/louislam/uptime-kuma
-              tag: 2.0.2
+              tag: 2.5.12-slim
             env:
               TZ: UTC
+              UPTIME_KUMA_DB_TYPE: mariadb
+              UPTIME_KUMA_DB_HOSTNAME: mariadb.observability.svc.cluster.local
+              UPTIME_KUMA_DB_PORT: "3306"
+              UPTIME_KUMA_DB_NAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: mariadb-secret
+                    key: MARIADB_DATABASE
+              UPTIME_KUMA_DB_USERNAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: mariadb-secret
+                    key: MARIADB_USER
+              UPTIME_KUMA_DB_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: mariadb-secret
+                    key: MARIADB_PASSWORD
             probes:
+              # Kuma has no health endpoint; "/" answers once the server is up.
               startup:
                 enabled: true
                 custom: true
@@ -42,7 +61,7 @@ spec:
                     command:
                       - curl
                       - -sf
-                      - http://localhost:3001/api/health
+                      - http://localhost:3001/
                   initialDelaySeconds: 10
                   periodSeconds: 5
                   timeoutSeconds: 5
@@ -55,7 +74,7 @@ spec:
                     command:
                       - curl
                       - -sf
-                      - http://localhost:3001/api/health
+                      - http://localhost:3001/
                   periodSeconds: 10
                   timeoutSeconds: 5
                   failureThreshold: 3
@@ -89,6 +108,7 @@ spec:
       data:
         type: nfs
         server: 192.168.10.3
-        path: /volume1/cluster/uptime-kuma
+        # SQLite-era data stays untouched in /volume1/cluster/uptime-kuma for rollback.
+        path: /volume1/cluster/uptime-kuma-v2
         globalMounts:
           - path: /app/data
