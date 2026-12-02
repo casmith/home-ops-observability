@@ -108,15 +108,17 @@ spec:
               tag: 12.3.4
             command: ["/bin/bash", "-c"]
             args:
+              # Use $VAR, not brace-style vars: Flux postBuild.substitute would replace
+              # them with empty strings before the shell ever sees them.
               - |
                 set -euo pipefail
                 export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"
-                out="/backups/${MARIADB_DATABASE}-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+                out="/backups/$MARIADB_DATABASE-$(date -u +%Y%m%d-%H%M%S).sql.gz"
                 mariadb-dump -h mariadb -u root \
                   --single-transaction --quick --routines --triggers \
                   --databases "$MARIADB_DATABASE" | gzip > "$out.tmp"
                 mv "$out.tmp" "$out"
-                find /backups -name "${MARIADB_DATABASE}-*.sql.gz" -mtime +14 -delete
+                find /backups -name "$MARIADB_DATABASE-*.sql.gz" -mtime +14 -delete
                 ls -lh /backups
             envFrom:
               - secretRef:
