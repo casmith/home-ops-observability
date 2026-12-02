@@ -8,4 +8,5 @@ resources:
   - ./loki/ks.yaml
   - ./grafana/ks.yaml
   - ./ntfy/ks.yaml
+  - ./mariadb/ks.yaml
   - ./uptime-kuma/ks.yaml
