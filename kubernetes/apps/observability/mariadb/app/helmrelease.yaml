@@ -1,0 +1,170 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mariadb
+  namespace: observability
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 1h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      mariadb:
+        type: statefulset
+        statefulset:
+          volumeClaimTemplates:
+            - name: data
+              accessMode: ReadWriteOnce
+              size: 10Gi
+              storageClass: nfs-client
+              globalMounts:
+                - path: /var/lib/mysql
+        containers:
+          app:
+            image:
+              repository: docker.io/library/mariadb
+              tag: 12.3.4
+            args:
+              - --character-set-server=utf8mb4
+              - --collation-server=utf8mb4_unicode_ci
+              - --skip-name-resolve
+              - --max-connections=50
+              - --innodb-buffer-pool-size=256M
+              # The data directory lives on NFS: no native AIO.
+              - --innodb-use-native-aio=0
+            env:
+              TZ: UTC
+              MARIADB_AUTO_UPGRADE: "1"
+            envFrom:
+              - secretRef:
+                  name: mariadb-secret
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["healthcheck.sh", "--connect", "--innodb_initialized"]
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["healthcheck.sh", "--connect", "--innodb_initialized"]
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 4
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["healthcheck.sh", "--connect"]
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 100m
+                memory: 384Mi
+              limits:
+                memory: 1Gi
+
+      backup:
+        type: cronjob
+        cronjob:
+          schedule: "30 3 * * *"
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 3
+          failedJobsHistory: 3
+          backoffLimit: 2
+        containers:
+          app:
+            image:
+              repository: docker.io/library/mariadb
+              tag: 12.3.4
+            command: ["/bin/bash", "-c"]
+            args:
+              - |
+                set -euo pipefail
+                export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"
+                out="/backups/${MARIADB_DATABASE}-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+                mariadb-dump -h mariadb -u root \
+                  --single-transaction --quick --routines --triggers \
+                  --databases "$MARIADB_DATABASE" | gzip > "$out.tmp"
+                mv "$out.tmp" "$out"
+                find /backups -name "${MARIADB_DATABASE}-*.sql.gz" -mtime +14 -delete
+                ls -lh /backups
+            envFrom:
+              - secretRef:
+                  name: mariadb-secret
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        # Matches the ownership the Synology NFS export expects.
+        runAsUser: 1024
+        runAsGroup: 100
+        fsGroup: 100
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+
+    service:
+      app:
+        controller: mariadb
+        ports:
+          mysql:
+            port: 3306
+
+    persistence:
+      backups:
+        type: persistentVolumeClaim
+        storageClass: nfs-client
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        retain: true
+        advancedMounts:
+          backup:
+            app:
+              - path: /backups
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          backup:
+            app:
+              - path: /tmp
