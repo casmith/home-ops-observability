@@ -11,7 +11,8 @@
   ],
   dependencyDashboard: true,
   dependencyDashboardTitle: "Renovate Dashboard 🤖",
-  schedule: ["every weekend"],
+  // PRs open on every Renovate run, not just at weekends.
+  schedule: ["at any time"],
   ignorePaths: ["**/*.sops.*"],
   flux: {
     managerFilePatterns: ["/(^|/)kubernetes/.+\\.ya?ml(?:\\.j2)?$/"],
@@ -61,6 +62,47 @@
       automergeType: "branch",
       matchUpdateTypes: ["minor", "patch"],
       ignoreTests: true,
+    },
+    {
+      // Merged by Renovate once flux-local passes on the PR. A PR (not a
+      // branch) is needed because flux-local only runs on pull requests.
+      // The release age lets broken or pulled releases surface first.
+      description: "Auto-merge non-major container images and Helm charts",
+      matchDatasources: ["docker", "helm"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      automerge: true,
+      automergeType: "pr",
+      platformAutomerge: false,
+      minimumReleaseAge: "3 days",
+    },
+    {
+      // Under 1.0, a minor bump is allowed to break things.
+      description: "No auto-merge for minor bumps of 0.x versions",
+      matchDatasources: ["docker", "helm"],
+      matchUpdateTypes: ["minor"],
+      matchCurrentVersion: "/^v?0\\./",
+      automerge: false,
+    },
+    {
+      // Loki's minor chart releases have changed storage and schema settings.
+      description: "No auto-merge for minor bumps of apps that migrate on upgrade",
+      matchUpdateTypes: ["minor"],
+      matchPackageNames: ["/loki/"],
+      automerge: false,
+    },
+    {
+      // Cluster networking, GitOps and databases: always reviewed.
+      description: "Never auto-merge core infrastructure and datastores",
+      matchPackageNames: [
+        "/cilium/",
+        "/flux-operator/",
+        "/flux-instance/",
+        "/mariadb/",
+        "/coredns/",
+        "/gateway-api-crds/",
+        "/siderolabs/",
+      ],
+      automerge: false,
     },
     {
       matchUpdateTypes: ["major"],
