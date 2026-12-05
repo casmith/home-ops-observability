@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: docker.io/louislam/uptime-kuma
-              tag: 2.5.12-slim
+              tag: 2.5.13-slim
             env:
               TZ: UTC
               UPTIME_KUMA_DB_TYPE: mariadb
