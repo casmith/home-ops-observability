@@ -38,7 +38,7 @@ spec:
           app:
             image:
               repository: docker.io/library/mariadb
-              tag: 12.3.4
+              tag: 13.1.2
             args:
               - --character-set-server=utf8mb4
               - --collation-server=utf8mb4_unicode_ci
@@ -105,7 +105,7 @@ spec:
           app:
             image:
               repository: docker.io/library/mariadb
-              tag: 12.3.4
+              tag: 13.1.2
             command: ["/bin/bash", "-c"]
             args:
               # Use $VAR, not brace-style vars: Flux postBuild.substitute would replace
