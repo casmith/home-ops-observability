@@ -1,0 +1,30 @@
+# Pull-through caches. The same mirrors as the home-ops cluster.
+# Spegel writes these into per-registry hosts.toml files, after itself
+# (prependExisting + mirroredRegistries in the spegel bootstrap values).
+machine:
+  registries:
+    mirrors:
+      docker.io:
+        endpoints:
+          - http://192.168.8.10:5000
+          - http://192.168.10.79:5000
+      ghcr.io:
+        endpoints:
+          - http://192.168.8.10:5001
+          - http://192.168.10.79:5001
+      registry.k8s.io:
+        endpoints:
+          - http://192.168.8.10:5002
+          - http://192.168.10.79:5002
+      gcr.io:
+        endpoints:
+          - http://192.168.8.10:5003
+          - http://192.168.10.79:5003
+      public.ecr.aws:
+        endpoints:
+          - http://192.168.8.10:5004
+          - http://192.168.10.79:5004
+      quay.io:
+        endpoints:
+          - http://192.168.8.10:5005
+          - http://192.168.10.79:5005
