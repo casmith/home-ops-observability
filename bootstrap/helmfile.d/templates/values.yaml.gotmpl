@@ -165,6 +165,18 @@ priorityClassName: system-cluster-critical
 spegel:
   containerdSock: /run/containerd/containerd.sock
   containerdRegistryConfigPath: /etc/cri/conf.d/hosts
+  # Put Spegel in front of the Talos pull-through mirrors
+  # (talos/patches/global/machine-registries.yaml). The list has to be
+  # explicit. If it is empty, Spegel writes only _default/hosts.toml and moves
+  # the Talos per-registry files into _backup/, where containerd ignores them.
+  prependExisting: true
+  mirroredRegistries:
+    - https://docker.io
+    - https://ghcr.io
+    - https://quay.io
+    - https://registry.k8s.io
+    - https://gcr.io
+    - https://public.ecr.aws
 service:
   registry:
     hostPort: 29999
