@@ -28,17 +28,17 @@ spec:
             description: "The worker's metrics endpoint has not been scraped for 10 minutes; nothing is being ingested, clustered or summarized."
 
         - alert: KhaosIngestStalled
-          expr: time() - khaos_ingest_last_success_timestamp_seconds{cluster="main"} > 1800
+          expr: time() - khaos_ingest_last_success_timestamp_seconds{cluster="main"} > 5400
           for: 5m
           labels:
             severity: warning
             cluster: main
           annotations:
             summary: "Khaos News has not ingested from Miniflux for {{ $value | humanizeDuration }}"
-            description: "No successful ingest pass in 30+ minutes. Check Miniflux (rss.kalde.in) and the worker logs (worker.ingest_failed)."
+            description: "No successful ingest pass in 90+ minutes (two missed 30-minute passes). Check Miniflux (rss.kalde.in) and the worker logs (worker.ingest_failed)."
 
         - alert: KhaosStageFailing
-          expr: time() - khaos_stage_last_success_timestamp_seconds{cluster="main", stage=~"process|synthesis|notify"} > 3600
+          expr: time() - khaos_stage_last_success_timestamp_seconds{cluster="main", stage=~"process|synthesis|notify"} > 5400
           for: 10m
           labels:
             severity: warning
