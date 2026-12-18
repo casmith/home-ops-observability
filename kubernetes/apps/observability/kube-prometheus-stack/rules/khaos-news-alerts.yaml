@@ -55,7 +55,7 @@ spec:
             cluster: main
           annotations:
             summary: "Khaos News cannot reach the embedding model"
-            description: "Enrichment batches keep failing, so new articles are not clustered. Check Ollama at 192.168.10.54:11434."
+            description: "Enrichment batches keep failing, so new articles are not clustered. Check the bge-m3 embeddings server at 192.168.10.54:8081."
 
         - alert: KhaosSummariesFailing
           expr: |
