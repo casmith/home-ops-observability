@@ -91,3 +91,30 @@ spec:
   relabelings:
     - targetLabel: job
       replacement: nvidia-gpu
+---
+# llama-server (llama.cpp) on pve6-ubuntu-gpu-1, which serves qwen4 to every
+# local-model client: Jarvis, opencode, Open WebUI, khaos-news. Enabled by
+# --metrics in that host's compose file (casmith/calypso-deploy).
+#
+# Server-wide only -- llama-server cannot tell clients apart. The ones worth
+# watching:
+#   llamacpp:requests_processing / requests_deferred   slots in use / requests
+#       queued for one. 4 slots; a nonzero deferred is why Jarvis got slow.
+#   llamacpp:prompt_tokens_total, tokens_predicted_total   throughput, as rates
+#   llamacpp:spec_decode_num_accepted_tokens_total / num_draft_tokens_total
+#       MTP draft acceptance, i.e. what speculative decoding is buying.
+# Per-client usage comes from the LiteLLM gateway in front of it.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: llama-server
+  namespace: observability
+spec:
+  staticConfigs:
+    - targets: ["192.168.10.54:8080"]
+      labels:
+        instance: pve6-ubuntu-gpu-1
+        cluster: vms
+  relabelings:
+    - targetLabel: job
+      replacement: llama-server
